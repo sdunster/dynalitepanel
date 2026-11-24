@@ -8,7 +8,7 @@ import type {
   DataTableRowData,
 } from "../homeassistant-frontend/src/components/data-table/ha-data-table";
 import { navigate } from "../homeassistant-frontend/src/common/navigate";
-import { CONF_DYNET_ID, ROUTE_EDIT, TEMPLATE_COVER, TEMPLATE_MANUAL, TEMPLATE_ROOM } from "./const";
+import { CONF_DYNET_ID, ROUTE_EDIT, TEMPLATE_CHOICES, TEMPLATE_MANUAL } from "./const";
 import { Dynalite, panelTabs, DynaliteAreaRowInfo, dynaliteRoute } from "./common";
 import "../homeassistant-frontend/src/layouts/hass-tabs-subpage";
 import "../homeassistant-frontend/src/components/data-table/ha-data-table";
@@ -107,7 +107,7 @@ export class DynaliteAreas extends LitElement {
 
   private _calculateData(): DataTableRowData[] {
     function calcSingleArea(areaNum: string, areaConfig: any): DynaliteAreaRowInfo {
-      const templateNames = { room: TEMPLATE_ROOM, time_cover: TEMPLATE_COVER };
+      const templateNames = Object.fromEntries(TEMPLATE_CHOICES);
       return {
         name: areaConfig.name,
         dynetId: areaNum,
