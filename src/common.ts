@@ -22,6 +22,7 @@ export interface DynaliteAreaData {
   tilt?: string;
   nodefault?: boolean;
   preset_select?: boolean;
+  preset_scenes?: boolean;
   channel?: { [key: string]: DynaliteChannelData };
   preset?: { [key: string]: DynalitePresetData };
   room_on?: string;
