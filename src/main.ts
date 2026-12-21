@@ -3,6 +3,7 @@ import { customElement, property, state } from "lit/decorators";
 import { makeDialogManager } from "../homeassistant-frontend/src/dialogs/make-dialog-manager";
 import { HomeAssistant, Route } from "../homeassistant-frontend/src/types";
 import { ProvideHassLitMixin } from "../homeassistant-frontend/src/mixins/provide-hass-lit-mixin";
+import { showAlertDialog } from "../homeassistant-frontend/src/dialogs/generic/show-dialog-box";
 import {
   CONF_ACTIVE_OFF,
   EVENT_CONFIG_CHANGED,
@@ -43,16 +44,19 @@ class DynalitePanel extends ProvideHassLitMixin(LitElement) {
     super.disconnectedCallback();
   }
 
-  protected async willUpdate(
-    _changedProperties: Map<string | number | symbol, unknown>
-  ): Promise<void> {
-    if (!this.hass) {
-      return;
-    }
-    if (!this.dynalite) {
-      await this._getDynaliteConfig();
-    }
+  private _loadingConfig = false;
+
+  protected willUpdate(_changedProperties: Map<string | number | symbol, unknown>): void {
     super.willUpdate(_changedProperties);
+    // hass changes with every state change in Home Assistant, so only ask
+    // for the config once, not again on each update while the reply is
+    // on its way. A failed request is retried on the next update.
+    if (this.hass && !this.dynalite && !this._loadingConfig) {
+      this._loadingConfig = true;
+      this._getDynaliteConfig().finally(() => {
+        this._loadingConfig = false;
+      });
+    }
   }
 
   protected render(): TemplateResult | void {
@@ -121,11 +125,24 @@ class DynalitePanel extends ProvideHassLitMixin(LitElement) {
       this._activeEntry
     );
     if (shouldSave) {
-      await this.hass.connection.sendMessagePromise({
-        type: WS_SAVE_CONFIG,
-        entry_id: this._activeEntry,
-        config: this.dynalite.config,
-      });
+      let error: string | undefined;
+      try {
+        const resp: { error?: boolean } | null = await this.hass.connection.sendMessagePromise({
+          type: WS_SAVE_CONFIG,
+          entry_id: this._activeEntry,
+          config: this.dynalite.config,
+        });
+        if (resp?.error) error = "the Dynalite gateway no longer exists";
+      } catch (err: any) {
+        error = err?.message || String(err);
+      }
+      if (error) {
+        showAlertDialog(this, {
+          title: "Changes not saved",
+          text: `Home Assistant rejected the changes: ${error}. Reload the page to see the saved configuration.`,
+          warning: true,
+        });
+      }
     }
   }
 }

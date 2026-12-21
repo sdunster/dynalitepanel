@@ -66,6 +66,15 @@ import "./dynalite-action-button";
 import "./dynalite-preset-table";
 import "./dynalite-channel-table";
 
+// Every area setting this page edits; any other key is kept as stored
+const EDITED_AREA_PARAMS = [
+  CONF_CHANNEL,
+  CONF_PRESET,
+  ...AREA_GENERAL_PARAMS,
+  ...ROOM_PARAMS,
+  ...TIME_COVER_ADVANCED_PARAMS,
+];
+
 interface DynaliteEditAreaInputs {
   dynetId: string;
   name: string;
@@ -185,9 +194,6 @@ export class DynaliteEditArea extends DynaliteInputElement<DynaliteEditAreaInput
         .narrow=${this.narrow}
         .tabs=${panelTabs}
         .route=${this.route}
-        searchLabel="abcde1"
-        )}
-        clickable
         >${this._isNew
           ? html``
           : html` <span slot="toolbar-icon">
@@ -271,10 +277,14 @@ export class DynaliteEditArea extends DynaliteInputElement<DynaliteEditAreaInput
 
   private _save() {
     // fill complete and send update signal
-    const res: DynaliteAreaData = {
-      channel: dynaliteCopy(this._channels),
-      preset: dynaliteCopy(this._presets),
-    };
+    // Start from the stored area without the settings this page edits, so
+    // settings it doesn't know about (from a newer integration) are kept.
+    const res: DynaliteAreaData = dynaliteCopy(
+      this.dynalite.config.area![this.result.dynetId] || {}
+    );
+    EDITED_AREA_PARAMS.forEach((param) => delete res[param]);
+    res.channel = dynaliteCopy(this._channels);
+    res.preset = dynaliteCopy(this._presets);
     AREA_GENERAL_PARAMS.forEach((param) => {
       if (this.result[param]) res[param] = this.result[param];
     });
@@ -388,7 +398,7 @@ export class DynaliteEditArea extends DynaliteInputElement<DynaliteEditAreaInput
     close: DynaliteIdInput(CONF_CLOSE, CONF_PRESET)
       .heading("Close")
       .desc("Preset to close this blind"),
-    stop: DynaliteIdInput(CONF_STOP, CONF_PRESET).heading("Open").desc("Preset to open this blind"),
+    stop: DynaliteIdInput(CONF_STOP, CONF_PRESET).heading("Stop").desc("Preset to stop this blind"),
     channel_cover: DynaliteIdInput(CONF_CHANNEL_COVER, CONF_CHANNEL)
       .heading("Controlling channel")
       .desc("Channel number to control this blind"),
